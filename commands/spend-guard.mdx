@@ -42,6 +42,10 @@ arguments or an unknown epic, and nothing else. Exit 2 is also Claude Code's hoo
 **never wire `spend-guard` into a hook**; the rules block asks the agent to run it before each review or fix
 dispatch instead.
 
+## The always-on floor
+
+Separately from this meter, the gate procedure carries an always-on floor (item 9, "Stop and escalate at the second failure", 0.57.0): the second failure of the same kind (same test, finding or error, any role, `certify` included) is a STOP, whether or not a limit is set and whatever the review mode or autonomy level. The floor owns "stop after two"; this meter owns counting and ceilings, and does not count repeated failures of every role. When the floor and a `spend-guard` STOP fire together, escalate once, to the stricter target.
+
 ## The STOP
 
 A STOP means: stop dispatching same-tier retries for the epic, hand the failure evidence (the last failing

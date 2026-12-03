@@ -209,10 +209,18 @@ As of 0.28.0 both `/pm:upgrade` and the `SessionStart` briefing report that drif
     </Warning>
   </Step>
   <Step title="It holds mid-change instead of suppressing itself">
-    `openspec update` rewrites the very instruction files an in-flight change is being authored against. So with an active change the drift is still reported, but the imperative becomes **hold until that change is archived**, naming it. Suppressing the nudge outright would silence it permanently in any repo that usually has a change open — which is precisely how the four-version drift above accumulated unseen.
+    `openspec update` rewrites the very instruction files an in-flight change is being authored against. So with an active change the drift is still reported, but the imperative becomes **review before running it**, naming the change: update on a branch and read the diff, or archive the change first. (Before 0.57.0 it read "hold until archived".) Suppressing the nudge outright would silence it permanently in any repo that usually has a change open — which is precisely how the four-version drift above accumulated unseen.
   </Step>
   <Step title="It tells you whether a diff will exist">
-    Where the generated files are git-tracked, `git diff` after the run **is** your review. Where they are not tracked — or where that cannot be confirmed — the nudge tells you to copy them aside first, because the rewrite destroys local edits to your generated OpenSpec skills with no diff and no trace. Tracked-ness is scoped to _this_ project even when it sits inside a larger repository.
+    Where the generated files are git-tracked, `git diff` after the run **is** your review. Where they are not tracked — or where that cannot be confirmed — the nudge tells you to run `openspec update --dry-run` first (before 0.57.0: "copy them aside"), because the rewrite destroys local edits to your generated OpenSpec skills with no diff and no trace. Tracked-ness is scoped to _this_ project even when it sits inside a larger repository.
+  </Step>
+  <Step title="Run openspec update first, then /pm:upgrade (0.57.0)">
+    As of 0.57.0, `pm` no longer edits OpenSpec's generated files. In a repo with `openspec/`, the managed rules block carries an `## OpenSpec addenda` section (about 260 bytes, plus up to three guardrail bullets for `/opsx:onboard`, `/opsx:verify` and `/opsx:bulk-archive`, each only when that generated skill exists; 0 bytes without `openspec/`). It holds the archive-check clause that used to be hand-edited into `.claude/skills/openspec-archive-change/SKILL.md` and `.claude/commands/opsx/archive.md`, which `openspec update` rewrites. Because nothing pm wrote is left in the generated files, the order no longer matters for pm's text: run `openspec update` first, then `/pm:upgrade`.
+
+    Two read-only findings, printed by `/pm:upgrade` and the session brief, close the loop. Neither writes anything, and the last line points at `openspec update --dry-run`:
+
+    - **`OpenSpec addenda RESIDUAL`** names a generated file that still holds pm text. Delete it there; the clause belongs in the managed block.
+    - **`OpenSpec addenda MISSING`** says the repo uses OpenSpec but the managed block has no addenda section. `/pm:upgrade` (through `write-rules`) refreshes the block.
   </Step>
 </Steps>
 
