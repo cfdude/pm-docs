@@ -54,10 +54,10 @@ PM works completely standalone — install it, run `/pm:init`, and you immediate
 
 <CardGroup cols={2}>
   <Card title="OpenSpec" icon="file-lines" href="https://openspec.dev">
-    **Spec-driven proposal workflow.** OpenSpec owns the `proposal.md` / `design.md` / `tasks.md` artifacts and the two-gate review process. PM tracks the epic; OpenSpec owns what gets built and its durable spec record.
+    **Spec-driven proposal workflow.** OpenSpec owns the `proposal.md` / `design.md` / `tasks.md` artifacts and the two-gate review process. PM tracks the epic; OpenSpec owns what gets built and its durable spec record. **pm 0.58 and later support OpenSpec 2.x only**; OpenSpec 1.x is not supported. OpenSpec 2.1.0's npm install needs Node 22.20.0 or newer.
 
     ```bash
-    npm install -g @fission-ai/openspec
+    npm install -g @fission-ai/openspec   # Node 22.20.0+
     cd your-project && openspec init
     ```
   </Card>
