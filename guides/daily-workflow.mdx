@@ -103,7 +103,7 @@ The nudge is non-blocking. It surfaces the suggestion and moves on — it does n
 **As of 0.45.0 it names every candidate, and leaves the choice to you.** While a detour is live it used to name only the detour epic; it now lists the detour epic **and each paused epic** — or the active epic when no detour is live — one runnable command each, states explicitly that choosing is the agent's, and orders a candidate whose own files the commits touch first. It never adds a candidate from paths, and it never writes an attribution itself. It is **louder exactly once**: while an epic has attributed nothing, the clause carries the catch-up-in-order rule, because an empty array is when catching up is most likely owed. After the first attribution it is one line. As of 0.44.0 a later catch-up is still correct — a recorded Gate 2 head must reach EVERY attributed commit, not only the last — it is simply less likely to be needed.
 
 <Warning>
-  **A commit that only moves or deletes a change's artifacts must not be attributed** — the `/opsx:archive` move above all. That commit lands after the reviewed range by construction, so attributing it makes the epic's own Gate 2 read stale at the instant the archive gate checks it. The hook states the rule; it never classifies your commit itself.
+  **A commit that only moves or deletes a change's artifacts must not be attributed** — the move the `openspec-archive-change` skill makes above all. That commit lands after the reviewed range by construction, so attributing it makes the epic's own Gate 2 read stale at the instant the archive gate checks it. The hook states the rule; it never classifies your commit itself.
 </Warning>
 
 <Tip>

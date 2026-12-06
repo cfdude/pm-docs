@@ -116,7 +116,7 @@ One entry, additive, idempotent, and backward-compatible — a `state.json` writ
 **Every archived epic also gets a terminal outcome, regardless of lane** — `delivered` only where a passing Gate 2 exists, `unknown` everywhere else, both carrying `recordedBy: "migration"` so a later rule can key on which path wrote the stamp. Lane-scoping this would be wrong on measured data: of PM's own 69 archived epics only 3 are openspec-lane, so stamping one lane would leave 66 with no outcome and the outcome invariant would fail on its own repository the instant the migration ran. An existing disposition is never overwritten.
 
 <Warning>
-  **Expect a burst of `heal-archived-epic-passed-gate-2` on your first `integrity` run after this upgrade** (`node "$ENGINE" integrity` — there is no `/pm:integrity` slash command; see [`/pm:status`](/commands/status#auditing-the-record-itself-integrity)). The migration only stamps epics already `archived` in state; the archive-drift heal flips the rest to `archived` _afterwards_ and stamps them `unknown` at that moment. So every repo that followed the documented `/opsx:archive` then heal flow lands on `unknown` rather than `delivered`, by one step. That is the expected shape, not a bug. Each finding names the exact remedy — `update-epic <id> --status archived --outcome delivered --no-deferrals` — and the archive gate lets an agent replace an engine-written stamp, so nothing is stuck at `unknown`.
+  **Expect a burst of `heal-archived-epic-passed-gate-2` on your first `integrity` run after this upgrade** (`node "$ENGINE" integrity` — there is no `/pm:integrity` slash command; see [`/pm:status`](/commands/status#auditing-the-record-itself-integrity)). The migration only stamps epics already `archived` in state; the archive-drift heal flips the rest to `archived` _afterwards_ and stamps them `unknown` at that moment. So every repo that followed the documented `openspec-archive-change` skill then heal flow lands on `unknown` rather than `delivered`, by one step. That is the expected shape, not a bug. Each finding names the exact remedy — `update-epic <id> --status archived --outcome delivered --no-deferrals` — and the archive gate lets an agent replace an engine-written stamp, so nothing is stuck at `unknown`.
 </Warning>
 
 Three things about PM's emitted output also differ from 0.26.0, deliberately: the "Sync after completing tracker-linked work" reminder now leaves the rules block where no inward procedure is emitted; the briefing's `consider /pm:sync` nudge now leaves outward-only repos; and progress renders `· N lifecycle` where tasks carry the `{/*  pm:lifecycle  */}` marker. Treat a fourth as a regression.
@@ -190,41 +190,26 @@ Read-only verbs stay silent — reading a deployed checkout's record is a legiti
   **What this does _not_ do.** It does not change the dormancy guard, and it does not stop a mutating verb writing. `/pm:upgrade` in a deployed checkout still stamps `state.json`, rewrites the rules block and re-renders `PROJECT.md` — all tracked files — and the next deploy still discards them. The warning is the mitigation, not a refusal. If you see it and did not mean to be there, run the command again in the checkout that is on a branch.
 </Warning>
 
-## Is OpenSpec current, and is this project current with it?
+## OpenSpec support — 2.x only (0.58.0)
 
-`pm` and `superpowers` are plugins — they update themselves, and PM already nudges when a repo's stamped version lags the installed one. **OpenSpec is a CLI you upgrade by hand**, and `openspec update` — which regenerates the per-project instruction files, slash commands and skills the whole OpenSpec lane runs on — is a _separate_, manual, per-project step. So a machine can sit on OpenSpec 1.10 while a project still runs 1.6's generated artifacts, indefinitely, with nothing anywhere saying so.
+pm 0.58.0 supports **OpenSpec 2.x only**. There is no 1.x compatibility: every operation pm names is the 2.x skill (`openspec-propose`, `openspec-apply-change`, `openspec-archive-change`, `openspec-sync-specs`, `openspec-update-change`, `openspec-explore`), never `/opsx:*`. Only `/openspec-propose` is a confirmed invoke form on OpenSpec 2.1.0; the other five are unverified. OpenSpec 2.1.0's npm install needs Node 22.20.0 or newer. pm does not run `openspec update`, does not edit OpenSpec's files, and does not support OpenSpec stores or a relocated `changes/` root.
 
-Measured in PM's own repository: **four minor versions stale**, while actively running an OpenSpec change, with two upstream slash commands its agents could not know existed.
-
-As of 0.28.0 both `/pm:upgrade` and the `SessionStart` briefing report that drift, from one shared emitter so the two surfaces can never disagree.
+`pm` and `superpowers` are plugins and update themselves; **OpenSpec is a CLI you upgrade by hand**. The project-stamp drift check that used to compare the installed CLI with the version stamped in a project's generated skills is gone, and with it the drift line, its hold wording, the `--dry-run` nudge and the `OpenSpec addenda RESIDUAL` detector. `/pm:upgrade` and the session brief now print at most two lines about OpenSpec, both on stderr:
 
 <Steps>
-  <Step title="PM's engine never runs openspec update — but you or your agent can">
-    **PM's _engine_ never runs it for you: pm instructs, it does not integrate.** That is the instruction-layer law, and it is enforced mechanically — a source scan in the test suite fails the build if any engine file ever passes the `openspec` binary an argv other than `--version`.
-
-    The negation names PM's engine as the non-actor, not a human as the required one. The safety requirement was always **review the diff before committing**, never _a human must type it_.
-
-    <Warning>
-      Until 0.40.0 this read _"you run the terminal command — exactly as with `openspec init`"_. `openspec init` genuinely is reserved to the human in some estates' global agent instructions, so the analogy transferred that reservation onto `update`, which has no such reservation. **Measured cost:** an agent session read the nudge, refused to run the command, and asked its user to run it instead — one full round trip — and the same misread had already left four repositories on one machine stale at 1.9.0. The test that pins the new wording asserts the old wording is **absent** as well, so a revert cannot pass unnoticed.
-    </Warning>
+  <Step title="OpenSpec support line, only when the installed major is below 2">
+    A line beginning `⚠ OpenSpec 1.` says the installed OpenSpec is below 2.x and that pm 0.58 and later support OpenSpec 2.x only. Upgrade the OpenSpec CLI to 2.x yourself; pm never runs it. It comes from one shared emitter, so the brief and `/pm:upgrade` cannot disagree. A major of 2 or higher, no `openspec` on `PATH`, an unreadable version, or a repo without an `openspec/` directory prints nothing: *cannot tell* is never reported as stale or as current, and a repo without `openspec/` spawns no process at all.
   </Step>
-  <Step title="It holds mid-change instead of suppressing itself">
-    `openspec update` rewrites the very instruction files an in-flight change is being authored against. So with an active change the drift is still reported, but the imperative becomes **review before running it**, naming the change: update on a branch and read the diff, or archive the change first. (Before 0.57.0 it read "hold until archived".) Suppressing the nudge outright would silence it permanently in any repo that usually has a change open — which is precisely how the four-version drift above accumulated unseen.
-  </Step>
-  <Step title="It tells you whether a diff will exist">
-    Where the generated files are git-tracked, `git diff` after the run **is** your review. Where they are not tracked — or where that cannot be confirmed — the nudge tells you to run `openspec update --dry-run` first (OpenSpec 1.15.0 or later; on an older CLI, or before pm 0.57.0, copy the generated files aside instead), because the rewrite destroys local edits to your generated OpenSpec skills with no diff and no trace. Tracked-ness is scoped to _this_ project even when it sits inside a larger repository.
-  </Step>
-  <Step title="Run openspec update first, then /pm:upgrade (0.57.0)">
-    As of 0.57.0, `pm` no longer edits OpenSpec's generated files. In a repo with `openspec/`, the managed rules block carries an `## OpenSpec addenda` section (about 260 bytes, plus up to three guardrail bullets for `/opsx:onboard`, `/opsx:verify` and `/opsx:bulk-archive`, each only when that generated skill exists; 0 bytes without `openspec/`). It holds the archive-check clause that used to be hand-edited into `.claude/skills/openspec-archive-change/SKILL.md` and `.claude/commands/opsx/archive.md`, which `openspec update` rewrites. Because nothing pm wrote is left in the generated files, the order no longer matters for pm's text: run `openspec update` first, then `/pm:upgrade`.
-
-    Two read-only findings, printed by `/pm:upgrade` and the session brief, close the loop. Neither writes anything, and the last line points at `openspec update --dry-run` (OpenSpec 1.15.0 or later):
-
-    - **`OpenSpec addenda RESIDUAL`** names a generated file that still holds pm text. Delete it there; the clause belongs in the managed block.
-    - **`OpenSpec addenda MISSING`** says the repo uses OpenSpec but the managed block has no addenda section. `/pm:upgrade` (through `write-rules`) refreshes the block.
+  <Step title="OpenSpec addenda MISSING">
+    A line beginning `⚠ OpenSpec addenda MISSING` says the repo uses OpenSpec but the managed rules block has no `## OpenSpec addenda` section. Run `write-rules` (`/pm:upgrade` does it through its first step) and commit the result. The section is a few hundred bytes: the archive clause plus a guardrail bullet for each of the `openspec-onboard`, `openspec-verify-change` and `openspec-bulk-archive-change` skills, each worded "if the skill is installed"; 0 bytes without `openspec/`. `openspec update` replaces the built-in `openspec-*` skill folders wholesale, so pm never edits them. The check reads only the managed block, and it writes nothing.
   </Step>
 </Steps>
 
-Either version being undeterminable is reported as **cannot tell**, never as stale — the same third answer PM's ancestry checks give. And nothing is spawned at all unless the repo has an `openspec/` directory _and_ a readable generated stamp, so a project that does not use OpenSpec never pays for the check.
+<Note>
+  **pm's engine never runs `openspec update`.** pm instructs, it does not integrate. That is a property of the engine, not a permission boundary, so an agent may run the update itself. A source scan in the test suite fails the build if any engine file passes the `openspec` binary an argv beyond the read-only pair it pins.
+</Note>
+
+**Spawned `openspec` commands run with telemetry and update checks off.** The engine's two spawns (`--version` and `validate <id> --strict`) set `OPENSPEC_TELEMETRY=0`, `DO_NOT_TRACK=1` and `OPENSPEC_NO_UPDATE_CHECK=1` over whatever environment they inherit. Commands an agent runs itself are outside the engine and are **not** covered: run without those variables, OpenSpec 2.x posts telemetry to its endpoint. pm's guidance deliberately carries no environment prefix for them, so set the variables in your shell if you want them off there too.
 
 ## Idempotency
 

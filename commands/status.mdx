@@ -58,7 +58,7 @@ description: "Re-render PROJECT.md from state.json and display the full briefing
   </Card>
 
   <Card title="TOOL CURRENCY" icon="wrench">
-    Where the project uses OpenSpec, whether the installed CLI and this project's generated artifacts agree. `pm` and `superpowers` update themselves; OpenSpec is upgraded by hand and `openspec update` is a separate per-project step — see [`/pm:upgrade`](/commands/upgrade).
+    pm supports OpenSpec 2.x only (0.58.0). Where the project uses OpenSpec, the brief prints one support line when the installed OpenSpec major is below 2, and `OpenSpec addenda MISSING` when the managed block lacks the addenda section. Nothing else is reported, and a repo without `openspec/` spawns nothing. See [`/pm:upgrade`](/commands/upgrade).
   </Card>
 </CardGroup>
 
@@ -70,7 +70,7 @@ description: "Re-render PROJECT.md from state.json and display the full briefing
 
 **Progress is the UNION of two parts, and an archived change is still read.** An epic's count sums its inline **stories** (a story recorded `--wont-do` leaves both sides of the ratio) and its **checkbox source** — its plan file, or for an openspec-lane epic the change's `tasks.md`. Neither hides the other: adding a story to an epic that has a `tasks.md` no longer makes the tasks unread, and the ratio then counts `items` (`N/M items`).
 
-Once `/opsx:archive` has moved `openspec/changes/<id>/`, the checkbox source is the ARCHIVED `tasks.md` (`openspec/changes/archive/<YYYY-MM-DD>-<id>/`, the latest date winning where one id was archived twice) — for every epic, not only a backfilled one — so an archived epic renders its real counts instead of `0/0`, and the archive gate's handoff demand reads the same count. A missing `tasks.md` or plan still warns while the epic is not archived, whether or not it has stories.
+Once the `openspec-archive-change` skill has moved `openspec/changes/<id>/`, the checkbox source is the ARCHIVED `tasks.md` (`openspec/changes/archive/<YYYY-MM-DD>-<id>/`, the latest date winning where one id was archived twice) — for every epic, not only a backfilled one — so an archived epic renders its real counts instead of `0/0`, and the archive gate's handoff demand reads the same count. A missing `tasks.md` or plan still warns while the epic is not archived, whether or not it has stories.
 
 <Note>
   **An unrelated old archive directory does not end a live epic (0.50.0).** A name is not an identity. An archive directory dated (`YYYY-MM-DD-<id>`) more than a day before a LIVE epic's `createdAt` is some older, unrelated change that happens to share the name, so it **neither ends the epic nor clears its active pointer**, and `set-active` still accepts the epic. A live epic with no `createdAt` is never ended by a bare name match (`recover-created-at` dates it). An epic that is already archived still finds its archive by name. `sync` names each directory it set aside — see [`/pm:sync`](/commands/sync).
@@ -110,7 +110,7 @@ A release carrying the **delivered marker** (`release <id> --deliver`, below) is
 Every check is reported with its count **including the ones that found nothing**, so a check that measured nothing is visibly a check that ran. It writes no state, blocks no command, and repairs nothing — each finding names the epic, and the remediation is a command you run.
 
 <Warning>
-  **On the first run after upgrading to 0.27.0, expect a burst of `heal-archived-epic-passed-gate-2`.** Every repo that followed the documented `/opsx:archive` then heal flow lands on `outcome: unknown` rather than `delivered`: the migration only stamps epics already `archived` in state, and the heal flips the rest afterwards. Expected, not a bug — each finding carries the exact remedy.
+  **On the first run after upgrading to 0.27.0, expect a burst of `heal-archived-epic-passed-gate-2`.** Every repo that followed the documented `openspec-archive-change` skill then heal flow lands on `outcome: unknown` rather than `delivered`: the migration only stamps epics already `archived` in state, and the heal flips the rest afterwards. Expected, not a bug — each finding carries the exact remedy.
 </Warning>
 
 ### `delivered-epic-spec-deltas-absent` — the check that reads git's index (0.50.0)
@@ -131,7 +131,7 @@ Where git cannot answer at all (no repository), no presence or absence finding i
 spec-sync check unavailable: <reason>
 ```
 
-The remedy it prints runs against a change that is already archived (neither `openspec archive` nor `/opsx:sync` acts on one): edit the main spec's `## Requirements` so it holds what the archived delta requires — copy each block reported absent from that delta, delete each block reported present, rename a RENAMED `FROM` header to its `TO` — then `git -C <conductor root> add openspec/`.
+The remedy it prints runs against a change that is already archived (neither `openspec archive` nor the `openspec-sync-specs` skill acts on one): edit the main spec's `## Requirements` so it holds what the archived delta requires — copy each block reported absent from that delta, delete each block reported present, rename a RENAMED `FROM` header to its `TO` — then `git -C <conductor root> add openspec/`.
 
 ### `epic-in-undefined-status` — the record no terminal rule can reach
 
@@ -305,7 +305,9 @@ Each requires a reason, and those reasons **land in the record** — a new `amen
 
 Run `/pm:status` at the **start of every session** to confirm where you left off, after `/pm:resume` to verify the detour stack contracted correctly, after `/pm:sync` to see newly registered epics, and any time you want to re-orient mid-session. The `SessionStart` hook fires it automatically when Claude Code opens your project — running it manually just forces a fresh render at any point you choose.
 
-Story counts are derived live from each change's `tasks.md` — `openspec/changes/<id>/tasks.md` while the change is in flight, and its archived copy under `openspec/changes/archive/` once `/opsx:archive` has moved it — counted together with any inline stories. If the counts look stale, the `tasks.md` checkboxes are the source of truth — `/pm:status` will recount on the next render.
+Story counts are derived live from each change's `tasks.md` — `openspec/changes/<id>/tasks.md` while the change is in flight, and its archived copy under `openspec/changes/archive/` once the `openspec-archive-change` skill has moved it — counted together with any inline stories. If the counts look stale, the `tasks.md` checkboxes are the source of truth — `/pm:status` will recount on the next render.
+
+**What counts as a task (0.58.0).** The counter reads a `tasks.md` the way OpenSpec 2.1.0 does, so pm and `openspec archive` agree on the total: a list item under `-`, `*`, `+`, `1.` or `1)`, holding one box (`[ ]`, `[x]`, `[X]`, `[~]`, `[]`), counts as a task, and **only `x` or `X` is done**. Any other marker, including `[~]`, reads as open. A wrapped task counts once, and the `<!-- pm:lifecycle -->` exclusion is unchanged.
 
 ## Sample PROJECT.md output
 
